@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Advance Sheet</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;background:#f6f5f2;color:#1b1b1b;font-family:Heebo,system-ui,sans-serif}
+  .wrap{max-width:620px;margin:0 auto;padding:28px 16px 60px}
+  .head{background:#111;color:#fff;border-radius:16px;padding:22px}
+  .head small{color:#aaa;letter-spacing:.12em;text-transform:uppercase;font-size:11px}
+  .head h1{margin:6px 0 2px;font-size:26px}
+  .head p{margin:0;color:#ccc}
+  .card{background:#fff;border:1px solid #e6e4de;border-radius:14px;padding:6px 18px;margin-top:14px}
+  .row{display:grid;grid-template-columns:150px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid #f0efeb}
+  .row:last-child{border:0}
+  .k{color:#7a7873;font-size:13px}
+  .v{white-space:pre-wrap}
+  .foot{color:#7a7873;font-size:12px;text-align:center;margin-top:24px}
+  @media(max-width:480px){.row{grid-template-columns:1fr;gap:2px}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p>Loading…</p></div>
+<script>
+const URL_='https://bqmktejmudhnkypatawn.supabase.co', KEY='sb_publishable_XkAA4IjFDnYy10vl9zuj3g_fcX8ZYag';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const t=new URLSearchParams(location.search).get('t');
+const ROWS=[['Set time','set_time'],['Venue address','venue_address'],['Arrival flight','flight_in'],['Arrival','arrival_at'],['Departure flight','flight_out'],['Departure','departure_at'],
+ ['Hotel','hotel'],['Hotel address','hotel_address'],['Nights','hotel_nights'],['Ground transport','pickup'],['Local contact','local_contact'],['Notes','notes']];
+(async()=>{
+  const app=document.getElementById('app');
+  if(!t){ app.innerHTML='<p>Missing link.</p>'; return; }
+  const r=await fetch(URL_+'/rest/v1/rpc/gig_sheet',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({token:t})});
+  const d=r.ok?await r.json():null;
+  if(!d){ app.innerHTML='<p>This link is not valid.</p>'; return; }
+  const date=d.date?new Date(d.date+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'';
+  app.innerHTML=`<div class="head"><small>Advance sheet</small><h1>${esc(d.artist)}</h1><p>${esc(d.title||'')}${d.location?' · '+esc(d.location):''}</p><p>${date}</p></div>
+    <div class="card">${ROWS.filter(([,k])=>d[k]).map(([l,k])=>`<div class="row"><div class="k">${l}</div><div class="v">${esc(d[k])}</div></div>`).join('')||'<div class="row"><div class="v">Details coming soon.</div></div>'}</div>
+    <div class="foot">Management &amp; Booking · Or Chemo</div>`;
+  document.title=`${d.artist} · Advance Sheet`;
+})();
+</script>
+</body>
+</html>

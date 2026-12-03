@@ -113,6 +113,7 @@
     <button data-page="tasks">משימות הדיג'ייז</button>
     <button data-page="agency">ניהול פנימי</button>
     <button data-page="goals">מטרות</button>
+    <button data-page="assets">חומרים</button>
     <div class="foot"><span id="who"></span><br><button id="logout">התנתק</button></div>
   </nav>
   <main id="main"></main>
@@ -225,7 +226,7 @@ async function boot(){
 // ---------- render ----------
 async function render(){
   const m=$('#main'); m.innerHTML='<div class="muted">טוען…</div>';
-  try{ await ({home,calendar,income,trips,tasks,agency,goals})[S.page](m); }
+  try{ await ({home,calendar,income,trips,tasks,agency,goals,assets})[S.page](m); }
   catch(e){ m.innerHTML=`<div class="card err">שגיאה: ${esc(e.message)}</div>`; }
 }
 
@@ -343,6 +344,7 @@ async function gigForm(e){
       <div style="grid-column:1/-1;display:flex;gap:8px;justify-content:flex-start;align-items:center">
         <button class="btn" type="submit">${isNew?'הוסף':'שמור'}</button>
         <button class="btn ghost" type="button" id="mclose">ביטול</button>
+        ${isNew?'':'<button class="btn ghost" type="button" id="mlog">🧳 לוגיסטיקה</button>'}
         ${isNew?'':'<button class="btn ghost" type="button" id="mdel" style="margin-right:auto;color:#b32d2c">מחק</button>'}
       </div>
     </form>`);
@@ -358,6 +360,7 @@ async function gigForm(e){
       closeModal(); render();
     }catch(err){ alert('שגיאה: '+err.message) } };
   $('#mclose').onclick=closeModal;
+  if($('#mlog')) $('#mlog').onclick=()=>logisticsForm(e);
   if($('#mdel')) $('#mdel').onclick=async()=>{ if(confirm('למחוק את האירוע?')){ await del('events',`id=eq.${e.id}`); closeModal(); render(); } };
 }
 // משייך גיג לנסיעה: קיימת שבטווח של 5 ימים, או פותח חדשה
@@ -378,6 +381,7 @@ async function trips(m){
   let ts=[]; try{ ts=await get('trips','select=id,name,start_date,end_date,notes&order=start_date.desc'); }catch(err){ m.innerHTML='<div class="card err">טבלת הנסיעות עוד לא קיימת במסד הנתונים.</div>'; return; }
   const ids=ts.map(t=>t.id);
   const [gigs,exps]= ids.length? await Promise.all([ get('events',`select=id,artist_id,date,title,location,price,currency,price_original,trip_id&trip_id=in.(${ids})&order=date`), get('trip_expenses',`select=id,trip_id,category,label,amount,currency,amount_ils,artist_ids&trip_id=in.(${ids})&order=created_at`) ]) : [[],[]];
+  let LG={}; try{ const gids=gigs.map(g=>g.id); if(gids.length){ (await get('gig_logistics',`select=*&event_id=in.(${gids})`)).forEach(l=>LG[l.event_id]=l); } }catch{}
   const card=t=>{
     const gs=gigs.filter(g=>g.trip_id===t.id), xs=exps.filter(x=>x.trip_id===t.id);
     const arts=[...new Set(gs.map(g=>g.artist_id))];
@@ -395,6 +399,8 @@ async function trips(m){
         <div class="card tile"><div class="k">רווח נטו</div><div class="v num">${ils(T.net)}</div></div>
         <div class="card tile"><div class="k">לסוכנות (30% מהנטו)</div><div class="v num">${ils(T.com)}</div></div>
       </div>
+      ${gs.length?`<h2 style="margin-top:6px">🧳 מסלול ולוגיסטיקה</h2><div style="margin-bottom:14px">${gs.map(g=>{ const l=LG[g.id]||{}; const bits=[l.flight_in&&`✈️ ${esc(l.flight_in)}${l.arrival_at?' · נחיתה '+esc(l.arrival_at):''}`, l.hotel&&`🏨 ${esc(l.hotel)}`, l.pickup&&`🚐 ${esc(l.pickup)}`, l.set_time&&`🎧 ${esc(l.set_time)}`, l.local_contact&&`📞 ${esc(l.local_contact)}`].filter(Boolean);
+        return `<div class="task"><div class="t"><b>${fmtDate(g.date)}</b> · ${esc(S.byId[g.artist_id]?.name.split(' ')[0]||'')} · ${esc(g.title)}<small>${bits.length?bits.join(' &nbsp;|&nbsp; '):'<span style="color:var(--warn)">עוד לא מולא</span>'}</small></div><button class="btn ghost sm" data-glog="${g.id}">🧳 ${bits.length?'ערוך':'מלא'}</button></div>`; }).join('')}</div>`:''}
       <div class="grid2">
         <div><h2>גיגים</h2>${gs.length?`<table><tr><th>תאריך</th><th>דיג'יי</th><th>גיג</th><th>סכום</th></tr>${gs.map(g=>`<tr><td class="num">${fmtDate(g.date)}</td><td>${pill(S.byId[g.artist_id]||{name:'?'})}</td><td>${esc(g.title)}</td><td class="num">${g.currency&&g.currency!=='ILS'?money(g.price_original,g.currency)+' <span class="muted">('+ils(g.price)+')</span>':ils(g.price)}</td></tr>`).join('')}</table>`:'<div class="muted">אין עדיין גיגים בנסיעה</div>'}</div>
         <div><h2>הוצאות</h2>
@@ -418,6 +424,7 @@ async function trips(m){
   m.querySelectorAll('[data-tren]').forEach(b=>b.onclick=async()=>{ const t=ts.find(x=>x.id===b.dataset.tren); const name=prompt('שם חדש:',t.name); if(name){ await patch('trips',`id=eq.${t.id}`,{name}); render(); } });
   m.querySelectorAll('[data-tdelt]').forEach(b=>b.onclick=async()=>{ if(confirm('למחוק את הנסיעה? הגיגים נשארים ביומן, רק ההוצאות נמחקות.')){ await del('trips',`id=eq.${b.dataset.tdelt}`); render(); } });
   m.querySelectorAll('[data-tnote]').forEach(btn=>btn.onclick=async()=>{ const t=ts.find(x=>x.id===btn.dataset.tnote); const v=prompt('סיכום / הערות לנסיעה:',t.notes||''); if(v!==null){ await patch('trips',`id=eq.${t.id}`,{notes:v||null}); render(); } });
+  m.querySelectorAll('[data-glog]').forEach(b=>b.onclick=()=>{ const g=gigs.find(z=>z.id===b.dataset.glog); logisticsForm(g,true); });
   m.querySelectorAll('[data-xdel]').forEach(b=>b.onclick=async()=>{ if(confirm('למחוק את ההוצאה?')){ await del('trip_expenses',`id=eq.${b.dataset.xdel}`); render(); } });
   m.querySelectorAll('[data-xform]').forEach(fm=>fm.onsubmit=async ev=>{ ev.preventDefault(); const fd=new FormData(fm); const who=fd.getAll('who'); const c=fd.get('currency');
     await post('trip_expenses',{trip_id:fm.dataset.xform,category:fd.get('category'),label:fd.get('label')||null,amount:Number(fd.get('amount')),currency:c,fx_rate:await fxRate(c),artist_ids:who.length?who:null}); render(); });
@@ -526,6 +533,89 @@ async function goals(m){
 }
 
 boot();
+
+// ===== לוגיסטיקה לגיג =====
+const LOG_FIELDS=[['flight_in','✈️ טיסה הלוך','למשל VB1062 MEX→GDL'],['arrival_at','נחיתה','13.11 14:15'],['flight_out','✈️ טיסה חזור',''],['departure_at','המראה',''],['flight_in_price','💲 מחיר טיסה הלוך','נרשם גם כהוצאה בטור'],['flight_out_price','💲 מחיר טיסה חזור',''],['flight_currency','מטבע הטיסות','USD'],
+ ['hotel','🏨 מלון',''],['hotel_address','כתובת המלון',''],['hotel_nights','לילות','למשל 4.1'],['pickup','🚐 איסוף / הסעות','מי אוסף, מאיפה לאן'],
+ ['venue_address','📍 כתובת המקום',''],['set_time','🎧 שעת סט',''],['local_contact','📞 איש קשר במקום','שם + טלפון'],['notes','הערות','']];
+async function logisticsForm(e,fromTrip){
+  let [l]=await get('gig_logistics',`select=*&event_id=eq.${e.id}`); l=l||{};
+  const a=S.byId[e.artist_id]||{};
+  const link=l.share_token?`${location.origin}${location.pathname.replace(/[^/]*$/,'')}sheet.html?t=${l.share_token}`:'';
+  modal(`
+    <h2>🧳 לוגיסטיקה · ${esc(a.name||'')} · ${esc(e.title||'')} · ${fmtDate(e.date)}</h2>
+    <form id="lf" class="inline">
+      ${LOG_FIELDS.map(([k,lab,ph])=>`<label class="field" ${['pickup','notes','hotel_address','venue_address'].includes(k)?'style="grid-column:1/-1"':''}>${lab}${k==='notes'?`<textarea name="${k}" rows="2" placeholder="${ph}">${esc(l[k]||'')}</textarea>`:`<input name="${k}" value="${esc(l[k]||'')}" placeholder="${ph}">`}</label>`).join('')}
+      ${link?`<div style="grid-column:1/-1;display:flex;gap:8px;align-items:center"><input id="llink" value="${link}" readonly style="flex:1;direction:ltr;border:1px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--muted)"><button class="btn ghost sm" type="button" id="lcopy">העתק לינק לפרומוטר</button></div>`:'<div class="muted" style="grid-column:1/-1;font-size:12px">אחרי השמירה יופיע לינק שאפשר לשלוח לפרומוטר</div>'}
+      <div style="grid-column:1/-1;display:flex;gap:8px">
+        <button class="btn" type="submit">שמור</button><button class="btn ghost" type="button" id="lback">${fromTrip?'סגור':'חזרה לגיג'}</button>
+      </div>
+    </form>`);
+  if($('#lcopy')) $('#lcopy').onclick=()=>{ navigator.clipboard?.writeText($('#llink').value); $('#lcopy').textContent='הועתק ✓'; };
+  $('#lback').onclick=()=>fromTrip?(closeModal(),render()):gigForm(e);
+  $('#lf').onsubmit=async ev=>{ ev.preventDefault(); const f=Object.fromEntries(new FormData(ev.target)); f.event_id=e.id; f.updated_at=new Date().toISOString();
+    ['flight_in_price','flight_out_price'].forEach(k=>{ f[k]=f[k]===''?null:Number(f[k]); }); f.flight_currency=(f.flight_currency||'USD').toUpperCase();
+    try{ if(e.trip_id){ for(const [leg,pk,ek,lab] of [['in','flight_in_price','flight_in_expense',f.flight_in],['out','flight_out_price','flight_out_expense',f.flight_out]]){
+        const amt=f[pk]; if(amt==null){ continue; } const r=await fxRate(f.flight_currency);
+        const row={trip_id:e.trip_id,category:'flight',label:`טיסה ${leg==='in'?'הלוך':'חזור'}${lab?': '+lab:''}`,amount:amt,currency:f.flight_currency,fx_rate:r,artist_ids:[e.artist_id]};
+        if(l[ek]){ await patch('trip_expenses',`id=eq.${l[ek]}`,row); f[ek]=l[ek]; } else { const [n]=await post('trip_expenses',row); f[ek]=n.id; } } } }
+    catch(err){ alert('ההוצאה לא נרשמה: '+err.message) }
+    try{ await api('/rest/v1/gig_logistics?on_conflict=event_id',{method:'POST',body:f,headers:{Prefer:'resolution=merge-duplicates,return=representation'}}); logisticsForm(e,fromTrip); }
+    catch(err){ alert('שגיאה: '+err.message) } };
+}
+
+// ===== חומרים =====
+const KINDS={presskit:['📄','פרס קיט'],rider:['🎛️','ריידר'],photo:['🖼️','תמונות'],logo:['✳️','לוגו'],bio:['📝','ביו'],bank:['🏦','פרטי בנק'],link:['🔗','לינק'],other:['📎','אחר']};
+S.assetArtist=null;
+async function assets(m){
+  if(!S.assetArtist) S.assetArtist=S.artists[0]?.id;
+  const a=S.byId[S.assetArtist];
+  const list=await get('artist_assets',`select=*&artist_id=eq.${S.assetArtist}&order=kind,updated_at.desc`);
+  m.innerHTML=`<h1>חומרים</h1>
+    <div class="tabs">${S.artists.map(x=>`<button data-aa="${x.id}" class="${x.id===S.assetArtist?'on':''}">${esc(x.name)}</button>`).join('')}</div>
+    <div class="card" style="margin-bottom:14px">
+      <h2>הוספת חומר ל${esc(a.name)}</h2>
+      <form id="af" class="inline">
+        <label class="field">סוג<select name="kind">${Object.entries(KINDS).map(([k,[i,l]])=>`<option value="${k}">${i} ${l}</option>`).join('')}</select></label>
+        <label class="field" style="grid-column:span 2">שם<input name="title" required placeholder="למשל Press Kit 2026"></label>
+        <label class="field">קובץ<input name="file" type="file"></label>
+        <label class="field" style="grid-column:span 2">או לינק<input name="url" placeholder="https://"></label>
+        <label class="field" style="grid-column:1/-1">או טקסט (ביו / פרטי בנק)<textarea name="body" rows="2"></textarea></label>
+        <div style="grid-column:1/-1"><button class="btn" type="submit">הוסף</button> <span class="muted" id="aup"></span></div>
+      </form>
+    </div>
+    <div class="grid2">${list.length?list.map(x=>`
+      <div class="card" style="display:flex;gap:12px;align-items:center">
+        <div style="font-size:22px">${(KINDS[x.kind]||KINDS.other)[0]}</div>
+        <div style="flex:1;min-width:0"><b>${esc(x.title)}</b><div class="muted" style="font-size:12px">${(KINDS[x.kind]||KINDS.other)[1]} · עודכן ${fmtDate(x.updated_at.slice(0,10))}</div>
+          ${x.body?`<div style="font-size:13px;white-space:pre-wrap;margin-top:6px">${esc(x.body)}</div>`:''}</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          ${x.storage_path||x.url?`<button class="btn sm" data-aopen="${x.id}">פתח</button>`:''}
+          ${x.body?`<button class="btn ghost sm" data-acopy="${x.id}">העתק</button>`:''}
+          <button class="btn ghost sm" data-adel="${x.id}" style="color:#b32d2c">מחק</button>
+        </div>
+      </div>`).join(''):'<div class="muted">עוד אין חומרים. תוסיף פרס קיט, ריידר וביו.</div>'}</div>`;
+  m.querySelectorAll('[data-aa]').forEach(b=>b.onclick=()=>{ S.assetArtist=b.dataset.aa; render(); });
+  const byId=Object.fromEntries(list.map(x=>[x.id,x]));
+  m.querySelectorAll('[data-aopen]').forEach(b=>b.onclick=async()=>{ const x=byId[b.dataset.aopen];
+    if(x.url && !x.storage_path){ window.open(x.url,'_blank'); return; }
+    const r=await api(`/storage/v1/object/sign/artist-assets/${x.storage_path}`,{method:'POST',body:{expiresIn:3600}});
+    window.open(SUPA_URL+'/storage/v1'+r.signedURL,'_blank'); });
+  m.querySelectorAll('[data-acopy]').forEach(b=>b.onclick=()=>{ navigator.clipboard?.writeText(byId[b.dataset.acopy].body); b.textContent='הועתק ✓'; });
+  m.querySelectorAll('[data-adel]').forEach(b=>b.onclick=async()=>{ const x=byId[b.dataset.adel]; if(!confirm(`למחוק את "${x.title}"?`)) return;
+    if(x.storage_path) await api(`/storage/v1/object/artist-assets/${x.storage_path}`,{method:'DELETE'}).catch(()=>{});
+    await del('artist_assets',`id=eq.${x.id}`); render(); });
+  $('#af').onsubmit=async ev=>{ ev.preventDefault(); const fd=new FormData(ev.target); const file=fd.get('file');
+    const row={artist_id:S.assetArtist,kind:fd.get('kind'),title:fd.get('title'),url:fd.get('url')||null,body:fd.get('body')||null};
+    try{
+      if(file&&file.size){ $('#aup').textContent='מעלה…';
+        const path=`${S.assetArtist}/${Date.now()}-${file.name.replace(/[^\w.\-]+/g,'_')}`;
+        const r=await fetch(`${SUPA_URL}/storage/v1/object/artist-assets/${path}`,{method:'POST',headers:{apikey:SUPA_KEY,Authorization:'Bearer '+session.access_token,'Content-Type':file.type||'application/octet-stream'},body:file});
+        if(!r.ok) throw new Error(await r.text()); row.storage_path=path; }
+      if(!row.url&&!row.body&&!row.storage_path) throw new Error('צריך קובץ, לינק או טקסט');
+      await post('artist_assets',row); render();
+    }catch(err){ $('#aup').textContent=''; alert('שגיאה: '+err.message) } };
+}
 </script>
 </body>
 </html>
