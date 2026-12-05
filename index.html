@@ -151,6 +151,13 @@
     .sheetmore .grp button+button::before{content:"";position:absolute;top:0;left:0;right:16px;height:.5px;background:var(--line)}
     .sheetmore .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;font-size:15px}
   }
+
+  /* pull to refresh */
+  #ptr{position:fixed;top:0;left:50%;z-index:70;width:38px;height:38px;margin-top:env(safe-area-inset-top);border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.15);display:grid;place-items:center;font-size:18px;color:#111;transform:translate(-50%,-60px);opacity:0;pointer-events:none;transition:none}
+  #ptr span{display:inline-block;transition:transform .15s}
+  #ptr.ready span{transform:rotate(180deg)}
+  #ptr.spin span{animation:ptrspin .7s linear infinite}
+  @keyframes ptrspin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -208,6 +215,22 @@
 // block accidental pinch-zoom on iPhone (Safari ignores user-scalable=no)
 ['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
 document.addEventListener('touchmove',e=>{ if(e.touches.length>1) e.preventDefault() },{passive:false});
+
+// pull to refresh: למשוך את המסך למטה כשנמצאים בראש העמוד כדי לטעון מחדש (גם כשהאתר שמור כאפליקציה במסך הבית)
+(function(){ const ind=document.createElement('div'); ind.id='ptr'; ind.innerHTML='<span>↓</span>'; document.body.appendChild(ind);
+  let y0=null, d=0; const TH=75;
+  const blocked=()=>!!document.querySelector('#modal:not(.hidden), #sheetmore:not(.hidden)');
+  document.addEventListener('touchstart',e=>{ y0=(window.scrollY<=0&&e.touches.length===1&&!blocked())?e.touches[0].clientY:null; d=0; },{passive:true});
+  document.addEventListener('touchmove',e=>{ if(y0==null) return; d=e.touches[0].clientY-y0; if(d<=0||window.scrollY>0){ ind.style.opacity=0; return; }
+    const v=Math.min(d*0.6,80); ind.style.transform=`translate(-50%,${v-50}px)`; ind.style.opacity=Math.min(1,d/TH); ind.classList.toggle('ready',d>TH); },{passive:true});
+  document.addEventListener('touchend',()=>{ if(y0==null) return; y0=null;
+    if(d>TH){ ind.classList.add('spin'); ind.style.transition='transform .2s'; ind.style.transform='translate(-50%,14px)'; setTimeout(()=>location.reload(),250); }
+    else { ind.style.transition='transform .2s, opacity .2s'; ind.style.transform='translate(-50%,-60px)'; ind.style.opacity=0; setTimeout(()=>ind.style.transition='none',220); }
+    d=0; });
+  // חוזרים לאפליקציה אחרי יותר מדקה: הנתונים נטענים מחדש לבד
+  let hiddenAt=0; document.addEventListener('visibilitychange',()=>{ if(document.hidden){ hiddenAt=Date.now(); return; }
+    if(hiddenAt&&Date.now()-hiddenAt>60000&&session&&!blocked()) render(); });
+})();
 // ---------- config ----------
 const SUPA_URL = 'https://bqmktejmudhnkypatawn.supabase.co';
 const SUPA_KEY = 'sb_publishable_XkAA4IjFDnYy10vl9zuj3g_fcX8ZYag';
