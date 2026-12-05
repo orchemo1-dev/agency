@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#f2f2f7">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="C&amp;Y Agency">
@@ -112,8 +112,10 @@
   .task,.feed li,.dayhead{border-bottom:.5px solid var(--line)}
   .modal{background:rgba(0,0,0,.32);z-index:50}
   .modal .card{border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+  html{touch-action:manipulation}
   .tabbar,.sheetmore{display:none}
   @media(max-width:900px){
+    input,select,textarea{font-size:16px!important}
     .app{display:block}
     .app>nav{display:none}
     main{padding:calc(env(safe-area-inset-top) + 18px) 16px calc(104px + env(safe-area-inset-bottom))}
@@ -200,6 +202,9 @@
 <div id="modal" class="modal hidden"></div>
 
 <script>
+// block accidental pinch-zoom on iPhone (Safari ignores user-scalable=no)
+['gesturestart','gesturechange'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
+document.addEventListener('touchmove',e=>{ if(e.touches.length>1) e.preventDefault() },{passive:false});
 // ---------- config ----------
 const SUPA_URL = 'https://bqmktejmudhnkypatawn.supabase.co';
 const SUPA_KEY = 'sb_publishable_XkAA4IjFDnYy10vl9zuj3g_fcX8ZYag';
