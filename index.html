@@ -2,7 +2,10 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="C&amp;Y Agency">
 <title>Chemo & Yarin Agency</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -86,6 +89,65 @@
   .hidden{display:none!important}
   .bar-goal{height:8px;background:#f0efeb;border-radius:999px;overflow:hidden;margin-top:6px}
   .bar-goal i{display:block;height:100%;background:#111}
+
+  /* ===== iOS look (Dec 2026) ===== */
+  :root{ --bg:#f2f2f7; --card:#fff; --line:rgba(60,60,67,.14); --text:#000; --muted:rgba(60,60,67,.6); --fill:#e9e9ee; }
+  html,body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Hebrew",Heebo,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+  h1{font-size:28px;letter-spacing:-.3px}
+  .card{border:0;border-radius:18px}
+  .card .card{background:var(--bg)}
+  .tile .k{font-size:13px}
+  .tile .v{font-size:26px;letter-spacing:-.5px}
+  nav{border-left:0;background:rgba(255,255,255,.7)}
+  nav button{border-radius:10px;font-size:15px}
+  .btn{border-radius:12px;font-weight:600}
+  .btn.ghost{border:0;box-shadow:inset 0 0 0 .5px var(--line);font-weight:500}
+  .btn.sm{border-radius:9px}
+  .field{color:var(--muted)}
+  .field input,.field select,.field textarea{border:0;background:var(--bg);border-radius:10px;padding:10px 12px;font-size:16px;color:var(--text)}
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid #111;outline-offset:0}
+  .tabs button{border:0;background:var(--fill);font-weight:500}
+  .cal .d{border:0}
+  td{border-bottom:.5px solid var(--line)} th{border-bottom:.5px solid var(--line)}
+  .task,.feed li,.dayhead{border-bottom:.5px solid var(--line)}
+  .modal{background:rgba(0,0,0,.32);z-index:50}
+  .modal .card{border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+  .tabbar,.sheetmore{display:none}
+  @media(max-width:900px){
+    .app{display:block}
+    .app>nav{display:none}
+    main{padding:calc(env(safe-area-inset-top) + 18px) 16px calc(104px + env(safe-area-inset-bottom))}
+    h1{font-size:32px;font-weight:700;letter-spacing:-.4px;margin-bottom:14px}
+    .row>.tile{min-width:calc(50% - 7px)}
+    .tile .v{font-size:22px}
+    .card{padding:14px 16px;overflow-x:auto}
+    table{font-size:14px}
+    .grid2{grid-template-columns:1fr}
+    form.inline{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .field input,.field select,.field textarea{width:100%;min-width:0}
+    .cal{grid-template-columns:repeat(7,minmax(0,1fr))}
+    .cal .d{overflow:hidden}
+    .cal{gap:3px}
+    .cal .d{min-height:58px;padding:4px;border-radius:9px;font-size:10px}
+    .cal .ev{font-size:9.5px;padding:1px 4px;border-radius:4px}
+    .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+    .tabs button{white-space:nowrap}
+    .modal{align-items:flex-end;padding:0}
+    .modal .card{max-width:none;border-radius:16px 16px 0 0;max-height:92vh;overflow-y:auto;padding:22px 16px calc(28px + env(safe-area-inset-bottom))}
+    .tabbar{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;z-index:40;padding:7px 0 max(env(safe-area-inset-bottom),10px);
+      background:rgba(249,249,251,.88);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--line)}
+    .tabbar button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:500;color:#8e8e93}
+    .tabbar button.on{color:#111}
+    .tabbar svg{width:26px;height:26px}
+    .sheetmore{display:block;position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.32)}
+    .sheetmore.hidden{display:none!important}
+    .sheetmore .in{position:absolute;bottom:0;left:0;right:0;background:var(--bg);border-radius:16px 16px 0 0;padding:8px 16px calc(24px + env(safe-area-inset-bottom))}
+    .sheetmore .grab{width:36px;height:5px;border-radius:3px;background:rgba(60,60,67,.3);margin:0 auto 14px}
+    .sheetmore .grp{background:#fff;border-radius:14px;overflow:hidden;margin-bottom:14px}
+    .sheetmore .grp button{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;padding:14px 16px;font-size:17px;text-align:right;position:relative}
+    .sheetmore .grp button+button::before{content:"";position:absolute;top:0;left:0;right:16px;height:.5px;background:var(--line)}
+    .sheetmore .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#fff;font-size:15px}
+  }
 </style>
 </head>
 <body>
@@ -117,6 +179,22 @@
     <div class="foot"><span id="who"></span><br><button id="logout">התנתק</button></div>
   </nav>
   <main id="main"></main>
+<div class="tabbar" id="tabbar">
+  <button data-page="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>בית</button>
+  <button data-page="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>יומן</button>
+  <button data-page="income"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="13" rx="3"/><circle cx="12" cy="12.5" r="2.6"/></svg>הכנסות</button>
+  <button data-page="trips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15.5 13.5 11V5.5a1.5 1.5 0 0 0-3 0V11L3 15.5V17l7.5-2.2V19L8 20.5V22l4-1 4 1v-1.5L13.5 19v-4.2L21 17z"/></svg>טורים</button>
+  <button id="moreBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>עוד</button>
+</div>
+<div class="sheetmore hidden" id="sheetmore"><div class="in"><div class="grab"></div>
+  <div class="grp">
+    <button data-page="tasks"><span class="ic" style="background:#30b158">✓</span>משימות הדיג'ייז</button>
+    <button data-page="agency"><span class="ic" style="background:#5856d6">⚙︎</span>ניהול פנימי</button>
+    <button data-page="goals"><span class="ic" style="background:#f29a0a">◎</span>מטרות</button>
+    <button data-page="assets"><span class="ic" style="background:#e5484d">▤</span>חומרים</button>
+  </div>
+  <div class="grp"><button id="logout2" style="color:#d70015">התנתקות</button></div>
+</div></div>
 </div>
 
 <div id="modal" class="modal hidden"></div>
@@ -206,8 +284,11 @@ async function finance(from,to){
 function showLogin(){ $('#login').classList.remove('hidden'); $('#app').classList.add('hidden'); }
 $('#loginForm').onsubmit = async e => { e.preventDefault(); $('#loginErr').textContent=''; const f=new FormData(e.target); try{ await login(f.get('email'),f.get('password')); await boot(); }catch(err){ $('#loginErr').textContent=err.message } };
 $('#logout').onclick = () => { session=null; store.set(null); location.reload(); };
-document.querySelectorAll('nav [data-page]').forEach(b=>b.onclick=()=>go(b.dataset.page));
-function go(p){ S.page=p; document.querySelectorAll('nav [data-page]').forEach(b=>b.classList.toggle('on',b.dataset.page===p)); render(); }
+document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{ $('#sheetmore').classList.add('hidden'); go(b.dataset.page); });
+function go(p){ S.page=p; document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('on',b.dataset.page===p)); const more=['tasks','agency','goals','assets'].includes(p); $('#moreBtn').classList.toggle('on',more); window.scrollTo(0,0); render(); }
+$('#moreBtn').onclick=()=>$('#sheetmore').classList.remove('hidden');
+$('#sheetmore').onclick=ev=>{ if(ev.target.id==='sheetmore') $('#sheetmore').classList.add('hidden'); };
+$('#logout2').onclick=()=>$('#logout').click();
 
 async function boot(){
   if(!session){ showLogin(); return; }
