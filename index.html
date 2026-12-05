@@ -46,6 +46,7 @@
   .num{font-variant-numeric:tabular-nums;white-space:nowrap}
   .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-left:6px;vertical-align:middle}
   .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;background:#f0efeb;color:#444}
+  .pill{white-space:nowrap}.pill.ok{background:#e3f6e8;color:#1d7a3a}.pill.warn{background:#fff1dc;color:#9a5a00}.pill.bad{background:#fde8e8;color:#b32d2c}
   .pill.a{background:#fde8e8;color:#b32d2c}.pill.r{background:#e4efff;color:#1f5fc2}.pill.s{background:#f8eecf;color:#8a6410}
   .muted{color:var(--muted)}
   .btn{background:#111;color:#fff;border:0;border-radius:10px;padding:9px 14px}
@@ -174,6 +175,7 @@
     <button data-page="calendar">יומן משותף</button>
     <button data-page="income">הכנסות</button>
     <button data-page="trips">נסיעות וטורים</button>
+    <button data-page="ledger">התחשבנות</button>
     <button data-page="tasks">משימות הדיג'ייז</button>
     <button data-page="agency">ניהול פנימי</button>
     <button data-page="goals">מטרות</button>
@@ -190,6 +192,7 @@
 </div>
 <div class="sheetmore hidden" id="sheetmore"><div class="in"><div class="grab"></div>
   <div class="grp">
+    <button data-page="ledger"><span class="ic" style="background:#111">₪</span>התחשבנות</button>
     <button data-page="tasks"><span class="ic" style="background:#30b158">✓</span>משימות הדיג'ייז</button>
     <button data-page="agency"><span class="ic" style="background:#5856d6">⚙︎</span>ניהול פנימי</button>
     <button data-page="goals"><span class="ic" style="background:#f29a0a">◎</span>מטרות</button>
@@ -290,7 +293,7 @@ function showLogin(){ $('#login').classList.remove('hidden'); $('#app').classLis
 $('#loginForm').onsubmit = async e => { e.preventDefault(); $('#loginErr').textContent=''; const f=new FormData(e.target); try{ await login(f.get('email'),f.get('password')); await boot(); }catch(err){ $('#loginErr').textContent=err.message } };
 $('#logout').onclick = () => { session=null; store.set(null); location.reload(); };
 document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>{ $('#sheetmore').classList.add('hidden'); go(b.dataset.page); });
-function go(p){ S.page=p; document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('on',b.dataset.page===p)); const more=['tasks','agency','goals','assets'].includes(p); $('#moreBtn').classList.toggle('on',more); window.scrollTo(0,0); render(); }
+function go(p){ S.page=p; document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('on',b.dataset.page===p)); const more=['ledger','tasks','agency','goals','assets'].includes(p); $('#moreBtn').classList.toggle('on',more); window.scrollTo(0,0); render(); }
 $('#moreBtn').onclick=()=>$('#sheetmore').classList.remove('hidden');
 $('#sheetmore').onclick=ev=>{ if(ev.target.id==='sheetmore') $('#sheetmore').classList.add('hidden'); };
 $('#logout2').onclick=()=>$('#logout').click();
@@ -312,7 +315,7 @@ async function boot(){
 // ---------- render ----------
 async function render(){
   const m=$('#main'); m.innerHTML='<div class="muted">טוען…</div>';
-  try{ await ({home,calendar,income,trips,tasks,agency,goals,assets})[S.page](m); }
+  try{ await ({home,calendar,income,trips,ledger,tasks,agency,goals,assets})[S.page](m); }
   catch(e){ m.innerHTML=`<div class="card err">שגיאה: ${esc(e.message)}</div>`; }
 }
 
@@ -341,6 +344,7 @@ async function home(m){
       <div class="card tile"><div class="k">לסוכנות (30%)</div><div class="v num">${ils(tot.com)}</div><div class="s">מתחלק בינך לבין ירין</div></div>
       <div class="card tile"><div class="k">נשאר לדיג'ייז</div><div class="v num">${ils(tot.keep)}</div><div class="s">משימות פתוחות: ${openTasks.length}</div></div>
     </div>
+    <div id="hledger"></div>
     <div class="card" style="margin-bottom:14px"><h2>החודש לפי דיג'יי</h2>
       <table><tr><th>דיג'יי</th><th>גיגים</th><th>מרוויח החודש</th><th>מוריד לסוכנות</th><th>נשאר לו</th></tr>
       ${rows.map(r=>`<tr><td>${pill(r.a)}</td><td class="num">${r.n}</td><td class="num"><b>${ils(r.inc)}</b></td><td class="num">${ils(r.com)}</td><td class="num muted">${ils(r.keep)}</td></tr>`).join('')}
@@ -362,6 +366,10 @@ async function home(m){
       </div>
     </div>`;
   m.querySelectorAll('.gig[data-id]').forEach(el=>el.onclick=()=>gigForm(upcoming.find(e=>e.id===el.dataset.id)));
+  ledgerData().then(L=>{ const el=$('#hledger'); if(!el) return; const xs=S.artists.map(a=>L.per[a.id]).filter(x=>x.due.chemo+x.due.yarin>0.5);
+    el.innerHTML=`<div class="card" style="margin-bottom:14px;cursor:pointer" id="hlgo"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">התחשבנות</h2><span class="muted" style="font-size:13px">לפירוט ›</span></div>
+      <div style="margin-top:8px;font-size:14px;line-height:1.9">${xs.length?xs.map(x=>`${pill(x.a)} חייב לחמו <b class="num">${ils(x.due.chemo)}</b> · לירין <b class="num">${ils(x.due.yarin)}</b>`).join('<br>'):'כל הדיג\'ייז סגורים על החודשים שנגמרו ✓'}</div></div>`;
+    $('#hlgo').onclick=()=>go('ledger'); }).catch(()=>{});
   $('#hprev').onclick=()=>{ S.home.m--; if(S.home.m<0){S.home.m=11;S.home.y--} render() };
   $('#hnext').onclick=()=>{ S.home.m++; if(S.home.m>11){S.home.m=0;S.home.y++} render() };
   if($('#hnow')) $('#hnow').onclick=()=>{ S.home={y:now.getFullYear(),m:now.getMonth()}; render() };
@@ -701,6 +709,101 @@ async function assets(m){
       if(!row.url&&!row.body&&!row.storage_path) throw new Error('צריך קובץ, לינק או טקסט');
       await post('artist_assets',row); render();
     }catch(err){ $('#aup').textContent=''; alert('שגיאה: '+err.message) } };
+}
+
+// ===== התחשבנות — רק לחמו וירין =====
+// כל דיג'יי חייב על כל חודש 30% לסוכנות: חצי לחמו, חצי לירין. כסף שהגיע לאחד מכם מקוזז רק מהחוב אליו.
+const LEDGER_START='2026-09';
+const WHO={chemo:'חמו',yarin:'ירין',both:'שניכם (חצי-חצי)'};
+const ymKey=(y,m)=>`${y}-${String(m+1).padStart(2,'0')}`;
+const ymLabel=k=>{ const [y,m]=k.split('-'); return HE_MONTHS[Number(m)-1]+(Number(y)!==new Date().getFullYear()?' '+y:''); };
+const r0=n=>Math.round(Number(n)||0);
+async function ledgerData(){
+  const now=new Date(); const curKey=ymKey(now.getFullYear(),now.getMonth());
+  const months=[]; let [y,m]=LEDGER_START.split('-').map(Number); m--;
+  while(ymKey(y,m)<=curKey){ months.push({y,m,key:ymKey(y,m)}); m++; if(m>11){m=0;y++;} }
+  const [fins,rows]=await Promise.all([ Promise.all(months.map(x=>finance(`${x.key}-01`,ymd(new Date(x.y,x.m+1,1))))), get('agency_ledger','select=*&kind=eq.artist_payment&order=date,created_at') ]);
+  const per={};
+  S.artists.forEach(a=>{
+    const ms=months.map((x,i)=>{ const f=fins[i][a.id+'|'+x.m]||{n:0,inc:0,com:0}; const owed=r0(f.com);
+      return {...x,n:f.n,inc:f.inc,owed,open:x.key===curKey, chemo:{owed:owed/2,paid:0,parts:[]}, yarin:{owed:owed/2,paid:0,parts:[]}}; });
+    // כל תשלום מתפצל לחלק של חמו ולחלק של ירין לפי מי קיבל אותו
+    const pays=rows.filter(r=>r.artist_id===a.id).map(r=>{ const v=Number(r.amount_ils)||0;
+      return {...r, left:{chemo:r.received_by==='yarin'?0:r.received_by==='both'?v/2:v, yarin:r.received_by==='chemo'?0:r.received_by==='both'?v/2:v}, applied:[]}; });
+    const apply=(p,mo,who)=>{ const b=mo[who]; const take=Math.min(p.left[who],Math.max(0,b.owed-b.paid)); if(take>0.5){ b.paid+=take; p.left[who]-=take; b.parts.push({p,amt:take}); p.applied.push({key:mo.key,who,amt:take}); } };
+    ['chemo','yarin'].forEach(who=>{
+      pays.filter(p=>p.month).forEach(p=>{ const mo=ms.find(x=>x.key===p.month); if(mo) apply(p,mo,who); });   // קודם: תשלום שסומן לחודש מסוים
+      pays.forEach(p=>{ for(const mo of ms){ if(p.left[who]<=0.5) break; apply(p,mo,who); } });                  // השאר: לחודש הכי ישן שעוד פתוח
+    });
+    const sum=(who,f)=>ms.filter(f).reduce((s,x)=>s+Math.max(0,x[who].owed-x[who].paid),0);
+    const done=x=>!x.open;
+    const due={chemo:sum('chemo',done),yarin:sum('yarin',done)};
+    const curOwe={chemo:sum('chemo',x=>x.open),yarin:sum('yarin',x=>x.open)};
+    const late=ms.filter(x=>!x.open&&(x.chemo.owed-x.chemo.paid>0.5||x.yarin.owed-x.yarin.paid>0.5));
+    const credit={chemo:pays.reduce((s,p)=>s+p.left.chemo,0),yarin:pays.reduce((s,p)=>s+p.left.yarin,0)};
+    per[a.id]={a,ms,pays,due,curOwe,late,credit,cur:ms.find(x=>x.open)};
+  });
+  return {months,per,rows,curKey};
+}
+const fxLine=r=>r.currency&&r.currency!=='ILS'&&r.amount_original?`${money(r.amount_original,r.currency)} × ${Number(r.fx_rate||0).toFixed(2)} = ${ils(r.amount_ils)}`:ils(r.amount_ils);
+
+async function ledger(m){
+  let L; try{ L=await ledgerData(); }catch(e){ m.innerHTML=`<h1>התחשבנות</h1><div class="card err">הטבלה של ההתחשבנות עוד לא קיימת במסד. (${esc(e.message).slice(0,120)})</div>`; return; }
+  const arts=S.artists.map(a=>L.per[a.id]);
+  const left=b=>Math.max(0,b.owed-b.paid);
+  const cell=(b,open)=>{ if(b.owed<0.5) return `<div class="lc"><div class="muted">—</div></div>`;
+    const st=open?'<span class="muted">החודש עוד רץ</span>':left(b)<0.5?'<span style="color:var(--ok)">שולם ✓</span>':b.paid>0.5?`<span style="color:#9a5a00">שולם ${ils(b.paid)} · נשאר ${ils(left(b))}</span>`:'<span style="color:#b32d2c">לא שולם</span>';
+    return `<div class="lc"><div class="num" style="font-size:17px;font-weight:600">${ils(b.owed)}</div><div style="font-size:12.5px;margin-top:1px">${st}</div></div>`; };
+  m.innerHTML=`
+    <style>.lg{display:grid;grid-template-columns:76px 1fr 1fr;gap:0 10px;align-items:start}.lg>div{padding:9px 0;border-top:.5px solid var(--line)}.lg .h{border-top:0;padding:0 0 4px;font-size:13px;color:var(--muted)}.lg .mo{font-weight:600}</style>
+    <h1>התחשבנות</h1>
+    <div class="muted" style="margin:-6px 0 14px;font-size:14px">כל חודש: 30% מההופעות, חצי לחמו וחצי לירין.</div>
+    ${arts.map(x=>`<div class="card" style="margin-bottom:12px">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">${pill(x.a)}<button class="btn ghost sm" data-pay="${x.a.id}">+ שילם</button></div>
+      <div class="lg"><div class="h">חודש</div><div class="h">לחמו</div><div class="h">לירין</div>
+        ${x.ms.filter(z=>z.owed>0.5).map(z=>`<div class="mo">${ymLabel(z.key)}</div>${cell(z.chemo,z.open)}${cell(z.yarin,z.open)}`).join('')}
+        <div class="mo" style="border-top:1px solid var(--text)">נשאר</div>
+        <div class="num" style="border-top:1px solid var(--text);font-size:19px;font-weight:700;color:${x.due.chemo>0.5?'#b32d2c':'var(--ok)'}">${x.due.chemo>0.5?ils(x.due.chemo):'✓'}</div>
+        <div class="num" style="border-top:1px solid var(--text);font-size:19px;font-weight:700;color:${x.due.yarin>0.5?'#b32d2c':'var(--ok)'}">${x.due.yarin>0.5?ils(x.due.yarin):'✓'}</div>
+      </div>
+    </div>`).join('')}
+    <details class="card" style="margin-top:6px"><summary style="cursor:pointer;font-weight:600">תשלומים שנרשמו (${L.rows.length})</summary>
+      ${L.rows.length?L.rows.slice().reverse().map(r=>`<div class="task"><div class="t"><b>${esc(S.byId[r.artist_id]?.name||'')} שילם ל${WHO[r.received_by]}</b> · <span class="num">${fxLine(r)}</span><small>${fmtDate(r.date)}${r.note?' · '+esc(r.note):''}</small></div><button class="btn ghost sm" data-ledit="${r.id}">עריכה</button></div>`).join(''):'<div class="muted">עוד לא נרשמו תשלומים</div>'}
+    </details>`;
+  m.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>payForm({kind:'artist_payment',artist_id:b.dataset.pay},L));
+  m.querySelectorAll('[data-ledit]').forEach(bt=>bt.onclick=()=>payForm(L.rows.find(r=>r.id===bt.dataset.ledit),L));
+}
+
+async function payForm(r,L){
+  const edit=!!r.id; const today=ymd(new Date());
+  modal(`<h2>${edit?'עריכת תשלום':'תשלום מדיג\'יי'}</h2>
+    <form id="lf" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+      <label class="field">מי שילם<select name="artist_id">${S.artists.map(a=>`<option value="${a.id}" ${a.id===r.artist_id?'selected':''}>${esc(a.name)}</option>`).join('')}</select></label>
+      <label class="field">למי הגיע<select name="received_by">${Object.entries(WHO).map(([k,v])=>`<option value="${k}" ${(r.received_by||'chemo')===k?'selected':''}>${v}</option>`).join('')}</select></label>
+      <label class="field">סכום<input name="amount" type="number" step="any" inputmode="decimal" required value="${r.amount_original??r.amount_ils??''}"></label>
+      <label class="field">מטבע<select name="currency">${['ILS','USD','EUR'].map(c=>`<option value="${c}" ${(r.currency||'ILS')===c?'selected':''}>${CUR[c]} ${c}</option>`).join('')}</select></label>
+      <label class="field" id="fxw">שער<input name="fx" type="number" step="any" inputmode="decimal" value="${r.fx_rate??''}"></label>
+      <label class="field">תאריך<input name="date" type="date" value="${r.date||today}"></label>
+      <label class="field" style="grid-column:1/-1">על איזה חודש<select name="month"><option value="">החודש הכי ישן שעוד לא שולם</option>${L.months.map(x=>`<option value="${x.key}" ${r.month===x.key?'selected':''}>${ymLabel(x.key)}</option>`).join('')}</select></label>
+      <label class="field" style="grid-column:1/-1">הסבר<input name="note" value="${esc(r.note||'')}" placeholder="למשל: ההעברה של גוש על TOXIC"></label>
+      <div id="lsum" class="muted" style="grid-column:1/-1;font-size:13px"></div>
+      <div class="row" style="grid-column:1/-1;gap:8px;justify-content:space-between">
+        ${edit?'<button type="button" class="btn ghost" id="ldel" style="color:#b32d2c">מחיקה</button>':'<span></span>'}
+        <div class="row" style="gap:8px"><button type="button" class="btn ghost" id="lcancel">ביטול</button><button class="btn">שמירה</button></div></div>
+    </form>`);
+  const f=$('#lf');
+  const sync=async()=>{ const c=f.currency.value; $('#fxw').classList.toggle('hidden',c==='ILS');
+    if(c!=='ILS'&&!f.fx.value) f.fx.value=(await fxRate(c)).toFixed(4);
+    const v=Number(f.amount.value)||0; const s=c==='ILS'?v:v*(Number(f.fx.value)||0); const w=f.received_by.value;
+    $('#lsum').innerHTML=v?`נרשם כ־<b>${ils(s)}</b> · ${w==='both'?`יורד ${ils(s/2)} מהחוב לחמו ו־${ils(s/2)} מהחוב לירין`:`יורד רק מהחוב ל${WHO[w]}`}`:''; };
+  f.oninput=sync; f.currency.onchange=()=>{ f.fx.value=''; sync(); }; sync();
+  $('#lcancel').onclick=closeModal;
+  if(edit) $('#ldel').onclick=async()=>{ if(!confirm('למחוק את התשלום הזה?')) return; await del('agency_ledger',`id=eq.${r.id}`); closeModal(); render(); };
+  f.onsubmit=async ev=>{ ev.preventDefault(); const c=f.currency.value; const v=Number(f.amount.value)||0; const fx=c==='ILS'?1:Number(f.fx.value)||0;
+    if(!v||!fx){ alert('חסר סכום או שער'); return; }
+    const row={kind:'artist_payment',artist_id:f.artist_id.value,date:f.date.value||today,amount_ils:Math.round(v*fx*100)/100,currency:c,amount_original:c==='ILS'?null:v,fx_rate:c==='ILS'?null:fx,
+      received_by:f.received_by.value,month:f.month.value||null,note:f.note.value||null};
+    try{ edit?await patch('agency_ledger',`id=eq.${r.id}`,row):await post('agency_ledger',row); closeModal(); render(); }catch(err){ alert('שגיאה: '+err.message) } };
 }
 </script>
 </body>
