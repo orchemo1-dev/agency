@@ -494,6 +494,7 @@ async function stretchTrip(id,date){ const [t]=await get('trips',`select=start_d
   const p={}; if(!t.start_date||date<t.start_date) p.start_date=date; if(!t.end_date||date>t.end_date) p.end_date=date; if(Object.keys(p).length) await patch('trips',`id=eq.${id}`,p); }
 
 // ===== נסיעות וטורים =====
+const OPEN_TRIPS=new Set();
 async function trips(m){
   let ts=[]; try{ ts=await get('trips','select=id,name,start_date,end_date,notes&order=start_date.desc'); }catch(err){ m.innerHTML='<div class="card err">טבלת הנסיעות עוד לא קיימת במסד הנתונים.</div>'; return; }
   const ids=ts.map(t=>t.id);
@@ -505,9 +506,14 @@ async function trips(m){
     const E={}; xs.forEach(x=>{ const tgt=(x.artist_ids&&x.artist_ids.length?x.artist_ids:arts).filter(a=>arts.includes(a)); const sh=Number(x.amount_ils||0)/Math.max(1,tgt.length); tgt.forEach(a=>E[a]=(E[a]||0)+sh); });
     const per=arts.map(a=>{ const ar=S.byId[a]; const inc=gs.filter(g=>g.artist_id===a).reduce((s,g)=>s+Number(g.price||0),0); const ex=E[a]||0; const net=inc-ex; const com=Math.max(0,net)*(ar?.commission_pct||30)/100; return {ar,inc,ex,net,com,keep:net-com}; });
     const T=per.reduce((s,p)=>({inc:s.inc+p.inc,ex:s.ex+p.ex,net:s.net+p.net,com:s.com+p.com,keep:s.keep+p.keep}),{inc:0,ex:0,net:0,com:0,keep:0});
+    const open=OPEN_TRIPS.has(t.id);
     return `<div class="card" style="margin-bottom:14px">
-      <div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">✈️ ${esc(t.name)} <span class="muted" style="font-weight:400">${t.start_date?fmtDate(t.start_date):''}${t.end_date&&t.end_date!==t.start_date?' – '+fmtDate(t.end_date):''}</span></h2>
-        <div class="row" style="gap:6px"><button class="btn ghost sm" data-tren="${t.id}">שנה שם</button><button class="btn ghost sm" data-tdelt="${t.id}" style="color:#b32d2c">מחק נסיעה</button></div></div>
+      <div class="trip-h" data-ttog="${t.id}" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <div style="min-width:0"><h2 style="margin:0">✈️ ${esc(t.name)} <span class="muted" style="font-weight:400">${t.start_date?fmtDate(t.start_date):''}${t.end_date&&t.end_date!==t.start_date?' – '+fmtDate(t.end_date):''}</span></h2>
+          <div class="muted" style="font-size:13px;margin-top:4px">${arts.map(a=>esc(S.byId[a]?.name.split(' ')[0]||'')).join(', ')||'אין דיג\'יי'} · ${gs.length} גיגים · נטו <b class="num" style="color:var(--ink,inherit)">${ils(T.net)}</b></div></div>
+        <span class="btn ghost sm" style="white-space:nowrap">${open?'סגור ▴':'פרטים ▾'}</span></div>
+      <div ${open?'':'hidden'}>
+      <div class="row" style="gap:6px;margin-top:10px"><button class="btn ghost sm" data-tren="${t.id}">שנה שם</button><button class="btn ghost sm" data-tdelt="${t.id}" style="color:#b32d2c">מחק נסיעה</button></div>
       ${t.notes?`<div class="muted" style="font-size:13px;margin-top:8px;white-space:pre-wrap">📝 ${esc(t.notes)}</div>`:''}
       <div class="row" style="gap:6px;margin-top:8px"><button class="btn ghost sm" data-tnote="${t.id}">${t.notes?'ערוך סיכום':'+ הוסף סיכום'}</button></div>
       <div class="row" style="margin:12px 0">
@@ -533,10 +539,12 @@ async function trips(m){
         </div>
       </div>
       ${per.length?`<h2 style="margin-top:14px">חלוקה לפי דיג'יי</h2><table><tr><th>דיג'יי</th><th>הכנסות</th><th>הוצאות</th><th>נטו</th><th>לסוכנות</th><th>נשאר לו</th></tr>${per.map(p=>`<tr><td>${pill(p.ar||{name:'?'})}</td><td class="num">${ils(p.inc)}</td><td class="num muted">−${ils(p.ex)}</td><td class="num"><b>${ils(p.net)}</b></td><td class="num">${ils(p.com)}</td><td class="num">${ils(p.keep)}</td></tr>`).join('')}</table>`:''}
+      </div>
     </div>`; };
   m.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h1>נסיעות וטורים</h1><button class="btn sm" id="newTrip">+ נסיעה חדשה</button></div>
     <div class="muted" style="margin:-8px 0 14px;font-size:13px">כל גיג בחו"ל נכנס לנסיעה לבד. מוסיפים כאן הוצאות (טיסות, מלון, הסעות), והעמלה של הסוכנות מחושבת מהרווח אחרי ההוצאות.</div>
     ${ts.length? ts.map(card).join('') : '<div class="card muted">עוד אין נסיעות. כשתוסיף גיג במטבע זר, תיפתח נסיעה אוטומטית.</div>'}`;
+  m.querySelectorAll('[data-ttog]').forEach(h=>h.onclick=()=>{ const id=h.dataset.ttog; OPEN_TRIPS.has(id)?OPEN_TRIPS.delete(id):OPEN_TRIPS.add(id); const body=h.nextElementSibling; body.hidden=!OPEN_TRIPS.has(id); h.querySelector('.btn').textContent=body.hidden?'פרטים ▾':'סגור ▴'; });
   $('#newTrip').onclick=async()=>{ const name=prompt('שם הנסיעה (למשל: מקסיקו נובמבר 2026)'); if(!name) return; await post('trips',{name}); render(); };
   m.querySelectorAll('[data-tren]').forEach(b=>b.onclick=async()=>{ const t=ts.find(x=>x.id===b.dataset.tren); const name=prompt('שם חדש:',t.name); if(name){ await patch('trips',`id=eq.${t.id}`,{name}); render(); } });
   m.querySelectorAll('[data-tdelt]').forEach(b=>b.onclick=async()=>{ if(confirm('למחוק את הנסיעה? הגיגים נשארים ביומן, רק ההוצאות נמחקות.')){ await del('trips',`id=eq.${b.dataset.tdelt}`); render(); } });
