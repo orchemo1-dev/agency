@@ -1,0 +1,11 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>הוספת הגיגים ליומן</title>
+<style>body{margin:0;font-family:-apple-system,system-ui,Arial,sans-serif;background:#f2f2f7;color:#111;display:flex;min-height:100svh;align-items:center;justify-content:center}
+.c{background:#fff;border-radius:22px;padding:28px 24px;max-width:380px;width:calc(100% - 32px);box-shadow:0 6px 30px rgba(0,0,0,.08);text-align:center}
+h1{font-size:22px;margin:6px 0 6px}p{color:#666;font-size:15px;line-height:1.5;margin:0 0 20px}
+a.b{display:block;padding:15px;border-radius:14px;font-weight:700;font-size:16px;text-decoration:none;margin-top:10px}
+.i{background:#111;color:#fff}.g{background:#e8f0fe;color:#1a56db}.s{font-size:13px;color:#888;margin-top:18px}</style></head>
+<body><div class="c"><div style="font-size:38px">📅</div><h1 id="t">הגיגים ביומן של הטלפון</h1><p>מוסיפים פעם אחת, ומאז כל גיג חדש או שינוי מתעדכן לבד ביומן, עם תזכורת יום לפני ו־3 שעות לפני.</p>
+<a class="b i" id="ios">אייפון / מק — הוסף ליומן</a><a class="b g" id="gg" target="_blank">יומן גוגל — הוסף</a>
+<div class="s">באייפון: לוחצים ואז "הירשם". בגוגל: נפתח דף, לוחצים "הוסף".</div></div>
+<script>const t=new URLSearchParams(location.search).get('t')||'';const u=location.host+'/api/cal?t='+t;
+document.getElementById('ios').href='webcal://'+u;document.getElementById('gg').href='https://calendar.google.com/calendar/r?cid='+encodeURIComponent('webcal://'+u);</script></body></html>
